@@ -133,11 +133,37 @@
               # Clean up custom_template paths in config
               sed -i '/custom_template/ s/"[^"]*"/""/g' export_presets.cfg
 
+              # Detect platform from preset
+              platform=$(awk -F'=' '
+                /^\[preset\./ && $2 == "\"${preset}\"" {
+                  in_preset=1
+                }
+                in_preset && /platform=/ {
+                  gsub(/"/, "", $2)
+                  print $2
+                  exit
+                }
+                ' export_presets.cfg)
+
+
               mkdir -p $out/share/${pname}
-              ${lib.getExe godot} --headless \
-                --import \
-                --export-${exportMode} "${preset}" \
-                $out/share/${pname}/${pname}
+
+              if [ "$platform" == "Web" ]; then
+                ${lib.getExe godot} --headless \
+                  --import \
+                  --export-${exportMode} "${preset}" \
+                  $out/share/${pname}/index.html
+              elif [ "$platform" == "Windows Desktop" ]; then
+                ${lib.getExe godot} --headless \
+                  --import \
+                  --export-${exportMode} "${preset}" \
+                  $out/share/${pname}/${pname}.exe
+              else
+                ${lib.getExe godot} --headless \
+                  --import \
+                  --export-${exportMode} "${preset}" \
+                  $out/share/${pname}/${pname}
+              fi
 
               runHook postBuild
             '';
@@ -161,16 +187,15 @@
               mkdir -p $out/bin
 
               # Handle platform-specific binary naming
-              if [ "$platform" == "Linux/X11" ]; then
+              if [ "$platform" == "Linux" ]; then
                 # Set correct interpreter for Linux binary
                 patchelf --set-interpreter $(cat $NIX_CC/nix-support/dynamic-linker) \
                   $out/share/${pname}/${pname} || true
                 ln -s $out/share/${pname}/${pname} $out/bin/${pname}
               elif [ "$platform" == "Windows Desktop" ]; then
-                mv $out/share/${pname}/${pname} $out/share/${pname}/${pname}.exe
                 ln -s $out/share/${pname}/${pname}.exe $out/bin/${pname}.exe
               else
-                ln -s $out/share/${pname}/${pname} $out/bin/${pname}
+                ln -s $out/share/${pname}/${pname}* $out/bin/
               fi
 
               runHook postInstall

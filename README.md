@@ -42,6 +42,8 @@ jobs:
         run: nix build --no-link .#devShells.$(nix eval --impure --raw --expr 'builtins.currentSystem').default
 
       - name: Build linux binary
+        # this will use the nix development enviroment. (optional)
+        shell: "nix develop -c bash -e {0}"
         run: nix build .#linux
 
       - name: Build and run nixos wrapper
