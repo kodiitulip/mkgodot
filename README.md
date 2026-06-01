@@ -109,3 +109,8 @@ On your flake
 }
 
 ```
+
+## Credits
+
+A lot of the code was taken from this repository:
+[Martin-Lndbl/godot-flake](https://github.com/Martin-Lndbl/godot-flake)
