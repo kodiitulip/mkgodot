@@ -135,15 +135,14 @@
 
               # Detect platform from preset
               platform=$(awk -F'=' '
-                /^\[preset\./ && $2 == "\"${preset}\"" {
-                  in_preset=1
-                }
-                in_preset && /platform=/ {
-                  gsub(/"/, "", $2)
-                  print $2
-                  exit
-                }
-                ' export_presets.cfg)
+                $1 == "name" && $2 == "\"${preset}\"" {
+                    getline;
+                    if ($1 == "platform") {
+                        gsub(/"/, "", $2);
+                        print $2;
+                        exit;
+                    }
+                }' export_presets.cfg)
 
 
               mkdir -p $out/share/${pname}
